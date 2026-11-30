@@ -77,6 +77,18 @@ def test_get_mergin_auth_cfg_reports_disabled_auth_manager(monkeypatch):
         utils_auth.get_mergin_auth_cfg()
 
 
+def test_get_mergin_auth_cfg_returns_empty_config_before_first_login(monkeypatch):
+    monkeypatch.setattr(utils_auth, "get_authcfg", lambda: None)
+    auth_manager = MagicMock()
+    auth_manager.isDisabled.return_value = False
+    patch_auth_manager(monkeypatch, auth_manager)
+
+    cfg = utils_auth.get_mergin_auth_cfg()
+
+    assert not cfg.id()
+    auth_manager.loadAuthenticationConfig.assert_not_called()
+
+
 def test_get_mergin_auth_cfg_reports_missing_stored_config(monkeypatch):
     monkeypatch.setattr(utils_auth, "get_authcfg", lambda: "auth-id")
     auth_manager = MagicMock()

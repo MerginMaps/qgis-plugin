@@ -94,6 +94,9 @@ def get_mergin_auth_cfg() -> QgsAuthMethodConfig:
             "QGIS authentication manager is not available. Initialize it in QGIS settings and try again."
         )
 
+    if not authcfg:
+        return cfg
+
     try:
         auth_manager.setMasterPassword()
         loaded = auth_manager.loadAuthenticationConfig(authcfg, cfg, True)
