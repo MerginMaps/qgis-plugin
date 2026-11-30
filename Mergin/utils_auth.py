@@ -16,6 +16,7 @@ from qgis.core import (
     QgsApplication,
     QgsAuthMethodConfig,
     QgsBlockingNetworkRequest,
+    QgsDataSourceUri,
     QgsNetworkAccessManager,
     QgsExpressionContextUtils,
     Qgis,
@@ -31,7 +32,6 @@ from .mergin.common import ClientError, LoginError
 from .mergin.merginproject import MerginProject
 
 from .utils import MERGIN_URL, get_qgis_proxy_config, get_plugin_version
-
 
 AUTH_CONFIG_FILENAME = "qgis_cfg.xml"
 
@@ -619,6 +619,9 @@ class AuthSync:
             prov_type = layer.providerType()
             decoded_uri = reg.decodeUri(prov_type, source)
             auth_id = decoded_uri.get("authcfg")
+            if not auth_id:
+                # decodeUri does not return authcfg for every provider (e.g. WFS)
+                auth_id = QgsDataSourceUri(source).authConfigId()
             if auth_id:
                 auth_ids.add(auth_id)
         return list(auth_ids)

@@ -7,7 +7,7 @@ from pathlib import Path
 import posixpath
 import json
 
-from qgis.core import QgsProject, Qgis, QgsApplication
+from qgis.core import QgsProject, Qgis, QgsApplication, QgsProviderRegistry, QgsVectorLayer
 from qgis.utils import iface, OverrideCursor
 from qgis.PyQt.QtWidgets import (
     QMessageBox,
@@ -25,6 +25,7 @@ from .utils import (
     ErrorCode,
     InvalidProject,
     get_local_mergin_projects_info,
+    is_inside,
     LoginError,
     find_qgis_files,
     login_error_message,
@@ -38,6 +39,7 @@ from .utils import (
     UnsavedChangesStrategy,
     write_project_variables,
     write_project_role_variable,
+    write_project_version_variable,
     bytes_to_human_size,
     is_file_changed,
     get_push_changes_batch,
@@ -235,6 +237,11 @@ class MerginProjectsManager(object):
 
         return True
 
+    def refresh_project_version_variable(self, project_dir):
+        """Re-read the version after a pull or push, if this is the project open in QGIS."""
+        if same_dir(project_dir, mergin_project_local_path()):
+            write_project_version_variable(MerginProject(project_dir).version())
+
     def refresh_project_role_variable(self, project_dir, lost_access=False):
         """Re-read the role the client just refreshed, unless this is not the project open in QGIS.
 
@@ -244,6 +251,22 @@ class MerginProjectsManager(object):
         if same_dir(project_dir, mergin_project_local_path()):
             role = None if lost_access else MerginProject(project_dir).project_role()
             write_project_role_variable(role)
+
+    def reload_project_layers(self, project_dir):
+        """Reload the layers whose files are in the project directory.
+
+        A pull writes to those files behind QGIS, which keeps the feature counts it cached before.
+        """
+        for layer in QgsProject.instance().mapLayers().values():
+            path = QgsProviderRegistry.instance().decodeUri(layer.providerType(), layer.source()).get("path")
+            if not path or not is_inside(project_dir, path):
+                continue
+            layer.reload()
+            if isinstance(layer, QgsVectorLayer) and layer.renderer():
+                # setting a renderer is the only public way to make QGIS recount features per legend item
+                layer.setRenderer(layer.renderer().clone())
+            else:
+                self.iface.layerTreeView().refreshLayerSymbology(layer.id())
 
     def project_status(self, project_dir):
         if project_dir is None:
@@ -455,6 +478,8 @@ class MerginProjectsManager(object):
                     )
                 return
 
+            self.refresh_project_version_variable(project_dir)
+
             # after pull project might be in the unfinished pull state. So we
             # have to check and if this is the case, try to close project and
             # finish pull. As in the result we will have conflicted copies created
@@ -462,6 +487,9 @@ class MerginProjectsManager(object):
             if self.mc.has_unfinished_pull(project_dir):
                 self.close_project_and_fix_pull(project_dir)
                 return
+
+            if dlg.is_complete and any(pull_changes.values()):
+                self.reload_project_layers(project_dir)
 
             if dlg.pull_conflicts:
                 self.report_conflicts(dlg.pull_conflicts)
@@ -530,6 +558,7 @@ class MerginProjectsManager(object):
             error_retries_attempts = 0
             if not has_push_changes:
                 self.refresh_project_role_variable(project_dir)
+                self.refresh_project_version_variable(project_dir)
                 # TODO: report success only when we have actually done anything
                 msg = "Mergin Maps project {} synchronised successfully".format(project_name)
                 QMessageBox.information(None, "Project sync", msg, QMessageBox.StandardButton.Close)
