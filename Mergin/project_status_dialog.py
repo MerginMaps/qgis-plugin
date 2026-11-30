@@ -34,7 +34,6 @@ from .utils import (
 )
 from .repair import fix_datum_shift_grids, fix_project_home_path, activate_expression
 
-
 ui_file = os.path.join(os.path.dirname(os.path.realpath(__file__)), "ui", "ui_status_dialog.ui")
 
 

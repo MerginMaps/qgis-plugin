@@ -33,7 +33,6 @@ from .mergin.merginproject import MerginProject
 
 from .utils import MERGIN_URL, get_qgis_proxy_config, get_plugin_version
 
-
 AUTH_CONFIG_FILENAME = "qgis_cfg.xml"
 
 

@@ -5,6 +5,9 @@ requires-python = ">=3.9"
 [project.optional-dependencies]
 test = ["pytest", "pytest-cov", "pytest-qgis"]
 
+[dependency-groups]
+dev = ["black==26.10.1"]
+
 [tool.pytest.ini_options]
 addopts = "-rP -vv -s"
 testpaths = ["tests"]
