@@ -1,7 +1,10 @@
+# Uses the black installed from the "dev" dependency group in pyproject.toml
 repos:
-  # Using this mirror lets us use mypyc-compiled black, which is about 2x faster
-  - repo: https://github.com/psf/black-pre-commit-mirror
-    rev: 25.1.0
+  - repo: local
     hooks:
       - id: black
-        args: [--line-length=120]
+        name: black
+        entry: black
+        language: system
+        types_or: [python, pyi]
+        require_serial: true
