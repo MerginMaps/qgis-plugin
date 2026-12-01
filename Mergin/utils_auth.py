@@ -51,14 +51,7 @@ class SSOLoginError(Exception):
 
 
 class MissingAuthConfigError(Exception):
-    """Raised when Mergin credentials cannot be read or stored by QGIS."""
-
-    def __init__(
-        self,
-        message="QGIS authentication is unavailable or Mergin credentials could not be saved. "
-        "Check that the QGIS authentication manager is initialized and the master password is available.",
-    ):
-        super().__init__(message)
+    pass
 
 
 def get_login_type() -> LoginType:
@@ -89,22 +82,8 @@ def get_mergin_auth_cfg() -> QgsAuthMethodConfig:
 
     cfg = QgsAuthMethodConfig()
     auth_manager = QgsApplication.authManager()
-    if auth_manager is None or auth_manager.isDisabled():
-        raise MissingAuthConfigError(
-            "QGIS authentication manager is not available. Initialize it in QGIS settings and try again."
-        )
-
-    if not authcfg:
-        return cfg
-
-    try:
-        auth_manager.setMasterPassword()
-        loaded = auth_manager.loadAuthenticationConfig(authcfg, cfg, True)
-    except Exception as exc:
-        raise MissingAuthConfigError() from exc
-
-    if not loaded:
-        raise MissingAuthConfigError()
+    auth_manager.setMasterPassword()
+    auth_manager.loadAuthenticationConfig(authcfg, cfg, True)
 
     return cfg
 
@@ -157,25 +136,22 @@ def set_mergin_auth_sso(url: str, auth_token: str, sso_email: typing.Optional[st
 def store_mergin_authcfg_id(cfg: QgsAuthMethodConfig) -> None:
     """Store Mergin auth config ID in QGIS auth manager and settings."""
     auth_manager = QgsApplication.authManager()
-    if auth_manager is None or auth_manager.isDisabled():
+    if auth_manager.isDisabled():
+        raise MissingAuthConfigError(auth_manager.disabledMessage().strip())
+
+    if not cfg.id():
+        cfg.setMethod("Basic")
+        cfg.setName("mergin")
+        stored, cfg = auth_manager.storeAuthenticationConfig(cfg)
+    else:
+        stored = auth_manager.updateAuthenticationConfig(cfg)
+
+    if not stored:
         raise MissingAuthConfigError(
-            "QGIS authentication manager is not available. Initialize it in QGIS settings " "and try logging in again."
+            "Could not save Mergin Maps credentials in the QGIS authentication database. "
+            "Check that the master password is set and the database is writable."
         )
 
-    try:
-        if not cfg.id():
-            cfg.setMethod("Basic")
-            cfg.setName("mergin")
-            stored, cfg = auth_manager.storeAuthenticationConfig(cfg)
-        else:
-            stored = auth_manager.updateAuthenticationConfig(cfg)
-    except Exception as exc:
-        raise MissingAuthConfigError() from exc
-
-    if not stored or not cfg.id():
-        raise MissingAuthConfigError()
-
-    # Only persist the ID after QGIS confirms that the config was saved.
     settings = QSettings()
     settings.setValue("Mergin/authcfg", cfg.id())
 
@@ -468,7 +444,7 @@ def test_server_connection(
             try:
                 oauth2_client_id = sso_oauth_client_id(url, sso_email)
                 login_sso(url, oauth2_client_id, sso_email)
-            except (URLError, ValueError, SSOLoginError) as e:
+            except (URLError, ValueError, SSOLoginError, MissingAuthConfigError) as e:
                 result = False, f"<font color=red> Connection failed, {str(e)} </font>"
     return result
 

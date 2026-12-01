@@ -29,6 +29,8 @@ env:
 
 jobs:
   run-tests:
+    # Same-repo branches already run on push; pull_request only adds runs for forks.
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name != github.repository
     runs-on: ubuntu-24.04
 
     strategy:
@@ -66,7 +68,7 @@ jobs:
           conda create -n qgis_env --no-default-packages --yes
           conda install -n qgis_env qgis=${{ matrix.qgis-version }} pytest pytest-qt pytest-cov pip setuptools qca --yes
           conda run -n qgis_env pip install --no-cache-dir pytest-qgis
-          # mergin client dependencies
+          # mergin cilent dependencies
           conda run -n qgis_env pip install python-dateutil pytz wheel
 
       - name: Install python-api-client dependencies
@@ -75,7 +77,7 @@ jobs:
           mkdir -p mergin/deps
           conda run -n qgis_env pip install pygeodiff --target=mergin/deps
           # without __init__.py the deps dir may get recognized as "namespace package" in python
-          # and it can break QGIS plugin unloading mechanism - see #126
+          # and it can break qgis plugin unloading mechanism - see #126
           touch mergin/deps/__init__.py
           # bundle the pinned runtime dependencies of python-api-client
           conda run -n qgis_env pip wheel --no-deps -r requirements.txt -w mergin/deps
@@ -85,6 +87,6 @@ jobs:
         run: cp -r client/mergin plugin/${{ env.PLUGIN_NAME }}
 
       - name: Run tests
-        run: conda run -n qgis_env pytest ${{ github.workspace }}/plugin/tests --cov=Mergin --cov-report=term-missing:skip-covered --no-cov-on-fail -rP -vv -s
+        run: conda run -n qgis_env pytest  ${{ github.workspace }}/plugin/tests --cov=Mergin --cov-report=term-missing:skip-covered --no-cov-on-fail -rP -vv -s
         env:
           PYTHONPATH: ${{ github.workspace }}/plugin
