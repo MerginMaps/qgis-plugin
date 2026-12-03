@@ -4,14 +4,19 @@ name=Mergin
 qgisMinimumVersion=3.40
 qgisMaximumVersion=4.99
 description=Handle Mergin Maps projects
-version=2026.5.3
+version=2026.5.4
 author=Lutra Consulting
 email=info@merginmaps.com
 about=Mergin Maps is a repository for storing and tracking changes to QGIS projects/data and has its mobile app for field geo-surveys. With this plugin, users can upload and sync their data to Mergin Maps service.
 ; end of mandatory metadata
 
 ; start of optional metadata
-changelog=2026.5.3
+changelog=2026.5.4
+  - Fix feature counts and relation warnings not refreshing after sync
+  - Fix @mm_project_version not updating after sync
+  - Fix viewing changes and schema check for GeoPackages in subfolders
+  - Fix exporting authentication of WFS and OGC API Features layers
+  <p>2026.5.3
   - Update geodiff to v2.3.2
   - Add @mm_project_role variable with the signed-in user in the current project
   - Fix QGIS crash in the changes viewers when zooming a single changed point
