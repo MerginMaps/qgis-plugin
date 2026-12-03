@@ -1,9 +1,11 @@
 name: QGIS Plugin Repository Checks
 
-on: [push]
+on: [push, pull_request]
 
 jobs:
   qgis_repo_checks:
+    # Same-repo branches already run on push; pull_request only adds runs for forks.
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name != github.repository
     name: Mirror plugins.qgis.org upload scan
     runs-on: ubuntu-latest
     steps:
