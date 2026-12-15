@@ -107,7 +107,7 @@ class ExtractLocalChanges(QgsProcessingAlgorithm):
         feedback.setProgress(10)
 
         fields, fields_mapping = create_field_list(db_schema[table_name])
-        (sink, dest_id) = self.parameterAsSink(
+        sink, dest_id = self.parameterAsSink(
             parameters, self.OUTPUT, context, fields, layer.wkbType(), layer.sourceCrs()
         )
 

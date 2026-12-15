@@ -20,10 +20,12 @@ from qgis.core import (
     QgsDatumTransform,
     QgsExpressionContextUtils,
     QgsProject,
+    QgsRectangle,
     QgsSymbolLayer,
     QgsVectorLayer,
     QgsWkbTypes,
 )
+from qgis.gui import QgsMapCanvas
 from qgis.PyQt.QtCore import QVariant
 
 from Mergin.utils import (
@@ -35,9 +37,12 @@ from Mergin.utils import (
     is_valid_name,
     LoginError,
     refresh_project_role,
+    limit_canvas_zoom,
     remove_project_role_variable,
+    remove_project_variables,
     same_schema,
     set_qgis_project_mergin_variables,
+    write_project_version_variable,
 )
 
 
@@ -290,3 +295,41 @@ def test_refresh_project_role_on_server_error(mergin_project_dir: Path, error: E
 
     assert QgsExpressionContextUtils.globalScope().variable("mm_project_role") == expected_role
     remove_project_role_variable()
+
+
+def test_project_version_variable_keeps_project_clean():
+    """The version changes with sync, not with an edit, so it must not ask the user to save the project."""
+    proj = QgsProject.instance()
+    proj.setDirty(False)
+
+    write_project_version_variable("v4")
+
+    project_scope = QgsExpressionContextUtils.projectScope(proj)
+    assert project_scope.variable("mm_project_version") == 4
+    assert project_scope.variable("mergin_project_version") == 4
+    assert not proj.isDirty()
+
+    # the user's own unsaved edits must still be flagged
+    proj.setTitle("edited by the user")
+    write_project_version_variable("v5")
+    assert proj.isDirty()
+
+    proj.setTitle("")
+    remove_project_variables()
+
+
+def test_limit_canvas_zoom():
+    canvas = QgsMapCanvas()
+    canvas.resize(800, 500)
+    canvas.setDestinationCrs(QgsCoordinateReferenceSystem("EPSG:2056"))
+    limit_canvas_zoom(canvas)
+
+    # a single point buffered the way the changes viewers do it
+    canvas.setExtent(QgsRectangle(2739000, 1187000, 2739000.14, 1187000.14))
+    assert round(canvas.scale()) == 500
+
+    canvas.zoomScale(5000)
+    assert round(canvas.scale()) == 5000
+
+    canvas.zoomScale(1)
+    assert round(canvas.scale()) == 500
