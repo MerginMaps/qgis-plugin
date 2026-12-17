@@ -13,8 +13,8 @@ on:
         default: '2.3.2'
         type: string
 env:
-  PYTHON_API_CLIENT_VER: ${{ inputs.REQUESTED_PYTHON_API_CLIENT_VER || '0.15.2' }}
-  GEODIFF_VER:  ${{ inputs.REQUESTED_GEODIFF_VER || '2.3.2' }}
+  PYTHON_API_CLIENT_VER: ${{ inputs.REQUESTED_PYTHON_API_CLIENT_VER || '0.15.3' }}
+  GEODIFF_VER:  ${{ inputs.REQUESTED_GEODIFF_VER || '2.3.3' }}
   PYTHON_VER: "310"
 jobs:
   build_linux_binary:
