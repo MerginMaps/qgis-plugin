@@ -72,6 +72,20 @@ def test_local_changes_in_subfolder(tmp_path):
     assert [f["name"] for f in vl.getFeatures()] == ["Steel"]
 
 
+def test_local_changes_with_blob_column(tmp_path):
+    gpkg = tmp_path / "obs.gpkg"
+    make_gpkg(gpkg, ["Concrete"])
+    ds = ogr.Open(str(gpkg), update=1)
+    ds.GetLayerByName("obs").CreateField(ogr.FieldDefn("photo", ogr.OFTBinary))
+    ds = None
+    make_base_copy(tmp_path, "obs.gpkg")
+    edit_gpkg(gpkg, add_name="Steel")
+
+    vl, msg = make_local_changes_layer(MerginProject(str(tmp_path)), obs_layer(gpkg))
+    assert vl is not None, msg
+    assert [f["name"] for f in vl.getFeatures()] == ["Steel"]
+
+
 def test_local_changes_same_file_name_in_root_and_subfolder(tmp_path):
     make_gpkg(tmp_path / "obs.gpkg", ["Concrete", "Wood"])
     make_gpkg(tmp_path / "data" / "obs.gpkg", ["Brick", "Glass"])

@@ -191,7 +191,7 @@ def create_field_list(schema_table):
         elif column.datatype == "boolean":
             t = QVariant.Bool
         elif column.datatype == "blob":
-            t = QVariant.QByteArray
+            t = QVariant.ByteArray
         elif column.datatype == "geometry":
             continue
         else:
