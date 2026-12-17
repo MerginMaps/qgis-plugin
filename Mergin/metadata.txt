@@ -12,6 +12,8 @@ about=Mergin Maps is a repository for storing and tracking changes to QGIS proje
 
 ; start of optional metadata
 changelog=2026.5.4
+  - Fix downloading and syncing projects on Windows network shares 
+  <p>2026.5.4
   - Fix feature counts and relation warnings not refreshing after sync
   - Fix @mm_project_version not updating after sync
   - Fix viewing changes and schema check for GeoPackages in subfolders
