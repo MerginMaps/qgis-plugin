@@ -15,7 +15,11 @@ DIR="$( cd "$( dirname "${BASH_SOURCE[0]}" )" && pwd )"
 PLUGIN=Mergin
 SRC=$DIR/../$PLUGIN
 
-DEST=~/.local/share/QGIS/QGIS3/profiles/default/python/plugins
+if [ "$(uname)" == "Darwin" ]; then
+  DEST=~/"Library/Application Support/QGIS/QGIS3/profiles/default/python/plugins"
+else
+  DEST=~/.local/share/QGIS/QGIS3/profiles/default/python/plugins
+fi
 DEST_PLUGIN=$DEST/$PLUGIN
 
 if [ ! -d "$SRC" ]; then
@@ -30,11 +34,12 @@ if [ ! -d "$DEPS_SRC" ]; then
   exit 1
 fi
 
-rm -f $SRC/mergin
-ln -s $DEPS_SRC/mergin/ $SRC/mergin
+rm -f "$SRC/mergin"
+ln -s "$DEPS_SRC/mergin/" "$SRC/mergin"
 
-rm -rf $DEST_PLUGIN
-ln -s $SRC $DEST_PLUGIN
+rm -rf "$DEST_PLUGIN"
+mkdir -p "$DEST"
+ln -s "$SRC" "$DEST_PLUGIN"
 
 echo "$DEST_PLUGIN created"
 

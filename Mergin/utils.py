@@ -21,9 +21,9 @@ import glob
 import re
 from pathlib import Path
 
-from qgis.PyQt.QtCore import QSettings, QVariant, QDateTime
+from qgis.PyQt.QtCore import QSettings, QVariant, QDateTime, QMetaType
 from qgis.PyQt.QtWidgets import QMessageBox, QFileDialog, QCheckBox
-from qgis.PyQt.QtGui import QPalette, QColor, QIcon
+from qgis.PyQt.QtGui import QPalette, QColor, QIcon, QPainter
 from qgis.PyQt.QtXml import QDomDocument
 from qgis.core import (
     NULL,
@@ -1101,6 +1101,30 @@ def icon_path(icon_filename):
         icon_filename,
     )
     return ipath
+
+
+def tinted_pixmap(icon_file, size, color, device_pixel_ratio=1.0):
+    """
+    The (single color, e.g. Tabler) icon as a square pixmap of the given size in logical pixels, in the given color,
+    so it can match the text next to it. Sharp on high DPI screens.
+    """
+    pixels = max(int(size * device_pixel_ratio), 1)
+    pixmap = QIcon(icon_file).pixmap(pixels, pixels)
+    painter = QPainter(pixmap)
+    painter.setCompositionMode(QPainter.CompositionMode.CompositionMode_SourceIn)  # keep the shape, replace the color
+    painter.fillRect(pixmap.rect(), QColor(color))
+    painter.end()
+    # the ratio comes from the pixmap actually returned: with high DPI pixmaps (as QGIS has them on Qt 5) QIcon
+    # already returns it scaled up for the screen, assuming the requested ratio would show it twice as big
+    pixmap.setDevicePixelRatio(pixmap.width() / size)
+    return pixmap
+
+
+def is_text_field(field):
+    # compared via the type name too, as QgsField.type() is a QVariant.Type or QMetaType.Type depending on QGIS/Qt
+    return field.typeName().lower() in ("text", "string", "varchar", "character varying", "qstring") or (
+        field.type() in (QMetaType.Type.QString, 10)
+    )
 
 
 def mm_logo_path():

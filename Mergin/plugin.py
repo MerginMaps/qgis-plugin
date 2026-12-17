@@ -28,6 +28,7 @@ from .project_selection_dialog import (
     PublicProjectSelectionDialog,
 )
 from .data_item import DataItemProvider
+from .custom_widgets import register_custom_widgets
 from .create_project_wizard import NewMerginProjectWizard
 from .diff_dialog import DiffViewerDialog
 from .project_settings_widget import MerginProjectConfigFactory
@@ -113,6 +114,7 @@ class MerginPlugin:
         # the dialog asking for master password is started from the main thread -> no crash.
 
         self.initProcessing()
+        register_custom_widgets()
 
         if self.iface is not None:
             self.add_action(
@@ -581,6 +583,10 @@ class MerginPlugin:
             self.iface.removeCustomActionForLayerType(self.action_show_changes)
 
             self.iface.unregisterProjectPropertiesWidgetFactory(self.mergin_project_config_factory)
+
+        # The custom field widgets (custom_widgets) are not unregistered: QGIS offers no way to do that. They stay
+        # available until QGIS restarts, also when the plugin is disabled, and an updated plugin's widgets only take
+        # effect after a restart.
 
         remove_project_variables()
         QgsExpressionContextUtils.removeGlobalVariable("mergin_username")
