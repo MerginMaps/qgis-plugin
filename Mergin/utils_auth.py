@@ -135,12 +135,22 @@ def set_mergin_auth_sso(url: str, auth_token: str, sso_email: typing.Optional[st
 
 def store_mergin_authcfg_id(cfg: QgsAuthMethodConfig) -> None:
     """Store Mergin auth config ID in QGIS auth manager and settings."""
+    auth_manager = QgsApplication.authManager()
+    if auth_manager.isDisabled():
+        raise MissingAuthConfigError(auth_manager.disabledMessage().strip())
+
     if not cfg.id():
         cfg.setMethod("Basic")
         cfg.setName("mergin")
-        _, cfg = QgsApplication.authManager().storeAuthenticationConfig(cfg)
+        stored, cfg = auth_manager.storeAuthenticationConfig(cfg)
     else:
-        QgsApplication.authManager().updateAuthenticationConfig(cfg)
+        stored = auth_manager.updateAuthenticationConfig(cfg)
+
+    if not stored:
+        raise MissingAuthConfigError(
+            "Could not save Mergin Maps credentials in the QGIS authentication database. "
+            "Check that the master password is set and the database is writable."
+        )
 
     settings = QSettings()
     settings.setValue("Mergin/authcfg", cfg.id())
@@ -434,7 +444,7 @@ def test_server_connection(
             try:
                 oauth2_client_id = sso_oauth_client_id(url, sso_email)
                 login_sso(url, oauth2_client_id, sso_email)
-            except (URLError, ValueError, SSOLoginError) as e:
+            except (URLError, ValueError, SSOLoginError, MissingAuthConfigError) as e:
                 result = False, f"<font color=red> Connection failed, {str(e)} </font>"
     return result
 

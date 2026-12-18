@@ -13,6 +13,7 @@ from qgis.utils import OverrideCursor
 
 from .utils_auth import (
     LoginType,
+    MissingAuthConfigError,
     get_login_type,
     get_mergin_sso_email,
     get_stored_mergin_server_url,
@@ -108,11 +109,15 @@ class ConfigurationDialog(QDialog):
         set_mergin_settings(url=url, login_type=self.login_type())
 
         if self.login_type() == LoginType.PASSWORD:
-            set_mergin_auth_password(
-                url=url,
-                username=self.ui.username.text(),
-                password=self.ui.password.text(),
-            )
+            try:
+                set_mergin_auth_password(
+                    url=url,
+                    username=self.ui.username.text(),
+                    password=self.ui.password.text(),
+                )
+            except MissingAuthConfigError as e:
+                self.ui.test_status.setText(f"<font color=red> {e} </font>")
+                return
         else:
             settings = QSettings()
             settings.setValue("Mergin/sso_email", self.ui.sso_email.text())

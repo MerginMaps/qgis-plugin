@@ -6,6 +6,7 @@ concurrency:
 
 on:
   push:
+  pull_request:
   workflow_dispatch:
     inputs:
       PYTHON_API_CLIENT_VER:
@@ -28,6 +29,8 @@ env:
 
 jobs:
   run-tests:
+    # Same-repo branches already run on push; pull_request only adds runs for forks.
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name != github.repository
     runs-on: ubuntu-24.04
 
     strategy:
