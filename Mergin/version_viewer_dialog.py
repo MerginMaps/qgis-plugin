@@ -5,8 +5,8 @@ import math
 import os
 import sys
 
+from qgis.core import QgsApplication  # Used to filter background map
 from qgis.core import (
-    QgsApplication,  # Used to filter background map
     QgsFeatureRequest,
     QgsMessageLog,
     QgsProject,
@@ -63,13 +63,13 @@ from .mergin.utils import bytes_to_human_size, int_version
 from .utils import (
     ClientError,
     contextual_date,
+    duplicate_layer,
     format_datetime,
     icon_for_layer,
     icon_path,
     is_versioned_file,
     mergin_project_local_path,
     parse_user_agent,
-    duplicate_layer,
 )
 
 ui_file = os.path.join(os.path.dirname(os.path.realpath(__file__)), "ui", "ui_versions_viewer.ui")
@@ -412,11 +412,8 @@ class VersionViewerDialog(QDialog):
             add_all_action.triggered.connect(self.add_all_to_project)
             btn_add_changes.setMenu(menu)
 
-            # Opt out on MacOs because of a bug on this plateform
-            # TODO Reinstate
-            if sys.platform != "darwin":
-                self.toolbar.addWidget(btn_add_changes)
-                self.toolbar.setIconSize(iface.iconSize())
+            self.toolbar.addWidget(btn_add_changes)
+            self.toolbar.setIconSize(iface.iconSize())
 
             self.map_canvas.enableAntiAliasing(True)
             self.map_canvas.setSelectionColor(QColor(Qt.GlobalColor.cyan))
